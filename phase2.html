@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#03070f">
+<title>Phase²</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:#eee;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(120% 90% at 50% 40%,#2a2a2e 0%,#0b0b0c 60%,#000 100%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;padding:20px}
+.card{width:min(520px,92vw);border:3px solid #fff;border-radius:26px;padding:28px 28px 24px;background:rgba(20,20,22,.94);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+h1{font-size:34px;font-weight:600;color:#fff;letter-spacing:-.02em}
+h1 sup{font-size:.55em}
+p.sub{font-size:16px;color:#bdbdc2;line-height:1.5;margin-top:10px}
+.code{margin:22px 0 4px;padding:14px 0;font-size:52px;font-weight:700;letter-spacing:.2em;color:#000;background:#fff;border-radius:16px;text-align:center;font-variant-numeric:tabular-nums}
+.btn{border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:700;color:#fff;background:rgba(255,255,255,.06);margin-top:14px}
+.btn:hover,.btn:focus-visible{background:#fff;color:#000;outline:none}
+.state{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:17px;color:#fff}
+.dot{width:12px;height:12px;border-radius:50%;background:#555;flex:none}
+.dot.on{background:#fff;box-shadow:0 0 12px #fff}
+.note{font-size:14px;color:#8a8a90;margin-top:14px;line-height:1.5}
+.stats{font-size:14px;color:#bdbdc2;margin-top:8px;font-variant-numeric:tabular-nums}
+</style>
+<script async data-ad-frequency-hint="600s" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5531735611727052" crossorigin="anonymous"></script>
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=window.adBreak=function(o){adsbygoogle.push(o)},adConfig=window.adConfig=adBreak;adConfig({preloadAdBreaks:"on",sound:"on"});</script>
+</head>
+<body>
+<div id="wrap"><div class="card">
+  <h1>Phase<sup>2</sup></h1>
+  <p class="sub">Leave this open on a device you are not using. On your main device, open Iodine X, go to the <b>Phase²</b> tab at the end of the home menu and type this code. Iodine will then load its links through this device.</p>
+  <div class="code" id="code"></div>
+  <div class="state"><span class="dot" id="dot"></span><span id="st">Starting…</span></div>
+  <div class="stats" id="stats"></div>
+  <button class="btn" id="new" type="button">New code</button>
+  <p class="note">This device must stay on, awake and online. Only links that allow other sites to read them can be passed through; anything else loads directly on the main device as usual.</p>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var WSS = ['wss://psyjjxhdzsyennuphdra.supabase.co/realtime/v1/websocket?apikey=sb_publishable_-D9TTFk71zrHJFnTavt0yQ_FN4uQRMI&vsn=1.0.0',
+    'wss://znvvskotwgnsywpgvefe.supabase.co/realtime/v1/websocket?apikey=sb_publishable_DhEFNNLrKWRFggPmgcomvQ_mCaHQWTT&vsn=1.0.0'], srv = 0;
+  var ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:staticauth.openrelay.metered.ca:80', 'turn:staticauth.openrelay.metered.ca:443'], username: 'openrelayproject', credential: 'openrelayproject' }];
+  var $ = function (id) { return document.getElementById(id); };
+  var AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function makeCode() { var a = new Uint32Array(6), s = ''; crypto.getRandomValues(a); for (var i = 0; i < 6; i++) s += AL[a[i] % AL.length]; return s; }
+  var code = localStorage.getItem('p2-code') || makeCode();
+  localStorage.setItem('p2-code', code);
+  $('code').textContent = code;
+  $('new').onclick = function () { localStorage.setItem('p2-code', makeCode()); location.reload(); };
+  var pc = null, dc = null, links = 0, bytes = 0, sig;
+  function state(t, on) { $('st').textContent = t; $('dot').classList.toggle('on', !!on); }
+  function live() { return dc && dc.readyState === 'open'; }
+  function sigState(t) { if (!live()) state(t); }
+  function stats() { $('stats').textContent = links ? links + ' links passed · ' + (bytes / 1048576).toFixed(1) + ' MB' : ''; }
+
+  function Sig(room, onReady, onMsg) {
+    var ws, ref = 0, hb, topic = 'realtime:' + room, ready = false, q = [];
+    function raw(m) { try { ws.send(JSON.stringify(m)); } catch (e) {} }
+    function open() {
+      ws = new WebSocket(WSS[srv]);
+      ws.onopen = function () {
+        raw({ topic: topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } }, ref: String(++ref), join_ref: '1' });
+        hb = setInterval(function () { raw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) }); }, 25000);
+      };
+      ws.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (m.topic !== topic) return;
+        if (m.event === 'phx_reply' && !ready && m.payload && m.payload.status === 'ok') { ready = true; q.splice(0).forEach(raw); onReady(); }
+        else if (m.event === 'broadcast' && m.payload) onMsg(m.payload.event, m.payload.payload || {});
+      };
+      ws.onclose = function () { clearInterval(hb); if (!ready) srv = (srv + 1) % WSS.length; ready = false; sigState('Reconnecting…'); setTimeout(open, 3000); };
+    }
+    open();
+    return { send: function (ev, p) { var f = { topic: topic, event: 'broadcast', payload: { type: 'broadcast', event: ev, payload: p || {} }, ref: String(++ref), join_ref: '1' }; if (ready) raw(f); else q.push(f); } };
+  }
+
+  var cur = null, early = {};
+  function answer(sdp, n) {
+    if (pc && n === cur) return;
+    if (pc) { try { pc.close(); } catch (e) {} }
+    cur = n; dc = null;
+    var mine = pc = new RTCPeerConnection({ iceServers: ICE });
+    pc.onicecandidate = function (e) { if (e.candidate) sig.send('ice', { from: 'phase2', n: n, c: e.candidate.toJSON() }); };
+    pc.onconnectionstatechange = function () { if (pc === mine && pc.connectionState === 'failed') { state('Could not reach your main device. Trying again…'); sig.send('here'); } };
+    pc.ondatachannel = function (e) {
+      dc = e.channel; dc.binaryType = 'arraybuffer';
+      dc.onopen = function () { state('Connected. Passing links to your main device.', true); };
+      dc.onclose = function () { state('Main device left. Waiting for it…'); };
+      dc.onmessage = function (m) { if (typeof m.data === 'string') handle(JSON.parse(m.data)); };
+    };
+    pc.setRemoteDescription({ type: 'offer', sdp: sdp })
+      .then(function () { return pc.createAnswer(); })
+      .then(function (a) { return pc.setLocalDescription(a); })
+      .then(function () {
+        (early[n] || []).forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); }); delete early[n];
+        sig.send('answer', { sdp: pc.localDescription.sdp, n: n }); if (!live()) state('Connecting…');
+      });
+  }
+
+  function waitDrain() {
+    return new Promise(function (res) {
+      if (dc.bufferedAmount < 4194304) return res();
+      dc.bufferedAmountLowThreshold = 1048576;
+      dc.onbufferedamountlow = function () { dc.onbufferedamountlow = null; res(); };
+    });
+  }
+  function handle(req) {
+    if (!/^https:\/\//.test(req.url || '')) { dc.send(JSON.stringify({ id: req.id, ok: false })); return; }
+    fetch(req.url, { mode: 'cors', credentials: 'omit', redirect: 'follow' }).then(function (r) {
+      return r.arrayBuffer().then(function (buf) {
+        var u8 = new Uint8Array(buf), CH = 16380;
+        dc.send(JSON.stringify({ id: req.id, ok: true, status: r.status, type: r.headers.get('Content-Type') || '', len: u8.length }));
+        links++; bytes += u8.length; stats();
+        return (function send(at) {
+          if (at >= u8.length) return;
+          return waitDrain().then(function () {
+            var part = u8.subarray(at, at + CH), out = new Uint8Array(4 + part.length);
+            new DataView(out.buffer).setUint32(0, req.id); out.set(part, 4);
+            dc.send(out.buffer);
+            return send(at + CH);
+          });
+        })(0);
+      });
+    }).catch(function () { try { dc.send(JSON.stringify({ id: req.id, ok: false })); } catch (e) {} });
+  }
+
+  sig = Sig('iodine-relay-' + code.toLowerCase(), function () { sigState('Waiting for your main device…'); if (!live()) sig.send('here'); }, function (ev, p) {
+    if (ev === 'need') { if (!live()) sig.send('here'); }
+    else if (ev === 'offer') answer(p.sdp, p.n);
+    else if (ev === 'ice' && p.from === 'main') {
+      if (pc && p.n === cur && pc.remoteDescription) pc.addIceCandidate(p.c).catch(function () {});
+      else (early[p.n] = early[p.n] || []).push(p.c);
+    }
+  });
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>

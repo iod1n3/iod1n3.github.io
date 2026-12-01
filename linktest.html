@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Setting up Iodine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.5 system-ui,sans-serif}
+body{background:radial-gradient(120% 90% at 50% 40%,#2a2a2e 0%,#0b0b0c 60%,#000 100%)}
+.b{position:fixed;inset:0;display:grid;place-items:center;padding:16px}
+.c{width:min(460px,94vw);border:3px solid #fff;border-radius:26px;padding:20px 22px;background:rgba(20,20,22,.94)}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+p{margin:0;color:#aaa;font-size:13px}
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.15);margin:12px 0 10px;overflow:hidden}
+.bar u{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#l{font-size:12px;color:#888}
+#l .ok{color:#fff}#l .no{color:#ff7a7a}
+#s2{margin-top:6px;color:#ddd;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="b"><div class="c"><h1 id="h">Setting up Iodine</h1><p id="s">Testing this link combo. Leave this tab open; it keeps going in the background and closes by itself.</p><p id="s2"></p><div class="bar"><u id="u"></u></div><div id="l"></div></div></div>
+<script src="mirrors.js"></script>
+<script>
+/* Run by the launcher in a hidden frame (?v=<version>&k=all&f=<links>): tests every combo,
+   then every game link through each working one. k=<combo> tests just that one combo. A combo works when one of its
+   game links answers, and is blocked when the first 12 all fail. Results go to localStorage,
+   the launcher and the offline helper, then the tab closes. A Web Lock keeps a background
+   tab from being frozen mid-test. */
+(function () {
+  var q = new URLSearchParams(location.search), ver = q.get('v') || 'x', all = q.get('k') === 'all', files = [];
+  try { files = JSON.parse(q.get('f') || '[]'); } catch (e) {}
+  var M = window.HFMirrors, $ = function (id) { return document.getElementById(id); };
+  var ks = all ? Array.from({ length: M.count }, function (_, i) { return i; }) : [+q.get('k') || 0];
+  var name = function (k) { return M.GH[k] ? M.GH[k].id : '?'; };
+  document.title = (all ? 'All combos' : (ks[0] + 1) + '. ' + name(ks[0])) + ' · link test';
+  $('h').textContent = all ? 'Testing all ' + M.count + ' link combos' : 'Link combo ' + (ks[0] + 1) + ' of ' + M.count + ': ' + name(ks[0]);
+  $('s').textContent = 'Leave this tab open; it closes by itself when the test is done.';
+  function ping(url, ms) {
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms), t0 = performance.now();
+    return fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal })
+      .then(function () { clearTimeout(t); ctl.abort(); return performance.now() - t0; }, function () { clearTimeout(t); return -1; });
+  }
+  function rd(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
+  function wr(key, o) { try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {} }
+  function helper(msg) { try { navigator.serviceWorker && navigator.serviceWorker.ready.then(function (r) { r.active && r.active.postMessage(msg); }); } catch (e) {} }
+  /* a combo's verdict joins the version's list of working combos, fastest first */
+  function tell(k, ok, ms) {
+    var t = rd('hf-lt'), mine = t[ver] || (t[ver] = {}); mine[k] = ok ? Math.round(ms) : -1; wr('hf-lt', t);
+    var o = rd('hf-links'), good = Object.keys(mine).filter(function (x) { return mine[x] >= 0; }).sort(function (a, b) { return mine[a] - mine[b]; }).map(Number);
+    if (good.length) { o[ver] = good; wr('hf-links', o); }
+    try { var to = window.opener || (window.parent !== window ? window.parent : null); to && to.postMessage({ hf: 'linktest-one', v: ver, k: k, ok: ok }, location.origin); } catch (e) {}
+    var rl = rd('hf-relay'), cfg = { combos: {}, relay: !!rl.on };
+    Object.keys(o).forEach(function (v) { if (Array.isArray(o[v])) cfg.combos[v] = o[v]; });
+    helper({ hf: 'cfg', cfg: cfg });
+  }
+  function getText(f) {
+    return ks.concat([0, 1, 2, 6, 10]).reduce(function (p, j) { return p.catch(function () { return fetch(M.ghUrl(j, f), { credentials: 'omit' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject());
+  }
+  function lists() {
+    var want = { ugs: false, gn: false };
+    files.forEach(function (a) { if (a[1] === 'ugs-singlefile') want.ugs = true; if (a[0] === 'freebuisness') want.gn = true; });
+    if (ver === 'x') want.ugs = want.gn = true;
+    var srcs = [];
+    if (want.ugs) srcs.push(getText({ u: 'bubbls', r: 'ugs-singlefile', ref: 'main', p: 'games.js' }).then(function (t) {
+      var a = t.slice(t.indexOf('['), t.indexOf(']') + 1).match(/"([^"]+)"/g) || [];
+      return a.map(function (x) { return { u: 'bubbls', r: 'ugs-singlefile', ref: 'main', p: 'UGS-Files/' + x.slice(1, -1) + '.html' }; });
+    }).catch(function () { return []; }));
+    if (want.gn) srcs.push(getText({ u: 'freebuisness', r: 'assets', ref: 'main', p: 'zones.json' }).then(function (t) {
+      return JSON.parse(t).filter(function (z) { return typeof z.url === 'string' && z.url.indexOf('{HTML_URL}/') === 0; })
+        .map(function (z) { return { u: 'freebuisness', r: 'html', ref: 'main', p: z.url.slice(11) }; });
+    }).catch(function () { return []; }));
+    return Promise.all(srcs).then(function (r) { return [].concat.apply([], r); });
+  }
+  /* game links through combo k, 4 at a time, until one answers or 12 have failed */
+  function check(k, links) {
+    var row = document.createElement('div'); row.textContent = (k + 1) + '. ' + name(k) + ' · testing…'; $('l').appendChild(row);
+    var t0 = Date.now(), next = 0, fails = 0, settled = false;
+    return new Promise(function (res) {
+      function end(ok) { if (settled) return; settled = true; tell(k, ok, Date.now() - t0); row.textContent = (k + 1) + '. ' + name(k) + (ok ? ' · works' : ' · blocked on this network'); row.className = ok ? 'ok' : 'no'; res(); }
+      if (!links.length) return end(k < 2);
+      function worker() {
+        if (settled || next >= links.length || next >= 12) return;
+        var i = next++;
+        ping(M.ghUrl(k, links[i]), 6000).then(function (ms) { if (ms >= 0) end(true); else if (++fails >= Math.min(12, links.length)) end(false); else worker(); });
+      }
+      for (var w = 0; w < 4; w++) worker();
+    });
+  }
+  /* every game link through every working combo; bit k of a link's mask means it loads through combo k */
+  function scan(links) {
+    var t = rd('hf-lt')[ver] || {}, good = ks.filter(function (k) { return t[k] >= 0; });
+    if (!good.length || !links.length) return Promise.resolve();
+    var total = links.length * good.length, next = 0, tested = 0, works = 0, t0 = Date.now(), oks = {}, lastSave = Date.now();
+    $('h').textContent = 'Testing every game link';
+    $('s').textContent = 'Checking ' + links.length.toLocaleString() + ' games through ' + good.length + ' working combos. Leave this tab open; it closes by itself.';
+    $('u').style.width = '0';
+    function save(end) {
+      var o = rd('hf-full'), m = o.m || (o.m = {});
+      Object.keys(oks).forEach(function (key) { var r = oks[key], v = parseInt(m[key] || '0', 36) & ~r[0] | r[1]; m[key] = v.toString(36); });
+      o.t = Date.now(); wr('hf-full', o); oks = {}; lastSave = Date.now();
+      if (end) helper({ hf: 'full', m: m });
+    }
+    function show() {
+      var sec = (Date.now() - t0) / 1000, rate = tested / Math.max(1, sec), left = total - tested;
+      $('s2').textContent = tested.toLocaleString() + ' of ' + total.toLocaleString() + ' checked · ' + works.toLocaleString() + ' work' + (rate > 0 && left > 0 ? ' · about ' + Math.max(1, Math.ceil(left / rate / 60)) + ' min left' : '');
+      $('u').style.width = (tested / total * 100) + '%';
+      if (Date.now() - lastSave > 5000) save(false);
+    }
+    var tick = setInterval(show, 500);
+    function worker() {
+      if (next >= total) return Promise.resolve();
+      var n = next++, f = links[n % links.length], k = good[Math.floor(n / links.length)], key = f.u + '/' + f.r + '/' + f.p, bit = 1 << k;
+      return ping(M.ghUrl(k, f), 6000).then(function (ms) {
+        tested++; var r = oks[key] || (oks[key] = [0, 0]); r[0] |= bit; if (ms >= 0) { r[1] |= bit; works++; }
+        return worker();
+      });
+    }
+    var pool = []; for (var w = 0; w < 32; w++) pool.push(worker());
+    return Promise.all(pool).then(function () { clearInterval(tick); show(); save(true); });
+  }
+  function run() {
+    return lists().then(function (links) {
+      var done = 0;
+      return Promise.all(ks.map(function (k) { return check(k, links).then(function () { done++; $('u').style.width = (done / ks.length * 100) + '%'; $('s2').textContent = done + ' of ' + ks.length + ' tested'; }); }))
+        .then(function () { if (all) return scan(links); });
+    });
+  }
+  function finish() { $('s').textContent = 'Done. This tab closes now.'; setTimeout(function () { window.close(); }, 800); }
+  var p = navigator.locks ? navigator.locks.request('iodine-linktest-' + (all ? 'all' : ks[0]), run) : run();
+  p.then(finish, finish);
+})();
+</script>
+</body>
+</html>

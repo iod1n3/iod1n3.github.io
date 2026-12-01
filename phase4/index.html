@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title>Phase⁴ · Blocker Eviscerator</title>
+<style>
+:root{--red:#e3262f;--ink:#f4f4f4;--dim:#8a8a8f;--bg:#000;--heavy:"Arial Black","Helvetica Neue",Impact,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+::selection{background:var(--red);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:30px 24px 80px}
+header{position:relative;padding:10px 0 0}
+.ph{font:900 18px var(--heavy);letter-spacing:.02em;color:var(--red);text-transform:lowercase}
+.ph sup{font-size:.7em}
+h1{font:900 clamp(54px,11.5vw,170px)/.84 var(--heavy);letter-spacing:-.05em;text-transform:uppercase;color:var(--ink);margin:10px 0 0;position:relative}
+h1 span{display:block}
+h1 .cut{position:relative;display:inline-block}
+h1 .cut::after{content:"";position:absolute;left:-2%;right:-2%;top:52%;height:.09em;background:var(--red);transform:rotate(-4deg);transform-origin:left;animation:slash .5s .2s cubic-bezier(.7,0,.2,1) both}
+@keyframes slash{from{transform:rotate(-4deg) scaleX(0)}}
+.be{position:absolute;right:0;top:6px;font:900 22px var(--heavy);color:#000;background:var(--red);padding:6px 10px;letter-spacing:-.02em}
+.tag{color:#c9c9ce;font-size:18px;margin-top:26px;max-width:700px;line-height:1.5}
+.tag b{color:var(--ink)}
+.pills{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--dim)}
+.pill b{color:var(--ink);font-weight:700}
+.pill.off b{color:var(--red)}
+nav{display:flex;gap:28px;margin:44px 0 24px;border-bottom:2px solid #1c1c1e}
+nav button{padding:0 0 12px;font:900 clamp(22px,3vw,34px)/1 var(--heavy);letter-spacing:-.03em;text-transform:uppercase;color:#3d3d42;border-bottom:4px solid transparent;margin-bottom:-2px;transition:color .15s}
+nav button.on{color:var(--ink);border-color:var(--red)}
+nav button:not(.on):hover{color:#8a8a8f}
+nav button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+section{display:none}section.on{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.in{flex:1;min-width:200px;padding:14px 16px;border:2px solid #222;background:#0b0b0c;outline:none;font-size:16px}
+.in::placeholder{color:#55555b}
+.in:focus{border-color:var(--ink)}
+.btn{border:2px solid var(--ink);padding:11px 20px;font:900 14px var(--heavy);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.btn:hover,.btn:focus-visible{background:var(--ink);color:#000;outline:none}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.main:hover{background:#fff;border-color:#fff;color:#000}
+.btn:disabled{opacity:.35;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{position:relative;overflow:hidden;background:#0d0d0e;border:2px solid #1a1a1c;text-align:left;display:flex;flex-direction:column;transition:border-color .12s}
+.card:hover,.card:focus-visible{border-color:var(--ink);outline:none}
+.card .th{aspect-ratio:16/10;background:#161618 center/cover;display:grid;place-items:center;font:900 44px var(--heavy);color:#2c2c30}
+.card b{display:block;font-weight:700;font-size:15px;padding:10px 12px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card span{display:block;font-size:12px;color:var(--dim);padding:0 12px 11px}
+.card .st{position:absolute;top:0;right:0;font:900 11px var(--heavy);padding:5px 8px;background:#000;text-transform:uppercase}
+.card .st.ok{background:var(--red);color:#fff}.card .st.q{background:#fff;color:#000}.card .st.part{background:#444;color:#fff}
+.empty{padding:50px 0;color:var(--dim);font-size:17px;line-height:1.7;max-width:640px}
+.empty b{color:var(--ink)}
+.panel{border:2px solid #1c1c1e;padding:20px 22px;background:#080809;margin-bottom:18px}
+.panel h3{font:900 22px var(--heavy);letter-spacing:-.02em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
+.panel p{color:#b4b4ba;font-size:15px;line-height:1.55}
+.bar{height:6px;background:#1a1a1c;overflow:hidden;margin:14px 0 8px}
+.bar u{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.qlist{font-size:13px;line-height:1.8;color:#77777d;max-height:160px;overflow:auto}
+.beam{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.beam{grid-template-columns:1fr}.be{position:static;display:inline-block;margin-top:14px}}
+.qr{background:#fff;padding:14px;display:inline-block;margin:12px 0}
+.qr img{display:block;width:min(320px,70vw);height:auto;image-rendering:pixelated}
+video.cam{width:100%;max-width:420px;background:#111;display:block;margin:12px 0}
+textarea.in{width:100%;min-height:90px;font:12px ui-monospace,monospace;resize:vertical}
+.big{font:900 20px var(--heavy);letter-spacing:-.01em;text-transform:uppercase;color:var(--ink);margin:6px 0}
+#game{position:fixed;inset:0;z-index:50;background:#000;display:none}
+#game.on{display:block}
+#game iframe{width:100%;height:100%;border:0;background:#000}
+#game .x{position:fixed;top:10px;right:10px;z-index:51;padding:8px 14px;background:#000;border:2px solid #fff;color:#fff;font:900 12px var(--heavy);text-transform:uppercase;opacity:.35}
+#game .x:hover{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#fff;color:#000;font-weight:700;padding:12px 18px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+kbd{font:700 12px ui-monospace,monospace;background:rgba(255,255,255,.12);padding:2px 6px}
+#boot{position:fixed;inset:0;z-index:100;background:#fff;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+#boot .w{position:relative;font:900 clamp(70px,17vw,260px)/1 var(--heavy);letter-spacing:-.06em;color:#000;text-transform:uppercase}
+#boot .w i{position:absolute;inset:0;font-style:normal;transition:transform .9s cubic-bezier(.6,0,.4,1),opacity .9s}
+#boot .w .t{clip-path:polygon(0 0,100% 0,100% 42%,0 58%)}
+#boot .w .b{clip-path:polygon(0 58%,100% 42%,100% 100%,0 100%)}
+#boot .w .ghost{visibility:hidden;position:static}
+#boot .s{position:absolute;left:-10vw;width:0;height:clamp(8px,1.2vw,16px);background:var(--red);top:50%;transform:rotate(-6deg);transform-origin:left center;transition:width .28s cubic-bezier(.8,0,.2,1)}
+#boot .sub{position:absolute;bottom:7vh;left:0;right:0;text-align:center;font:600 14px system-ui,sans-serif;color:#777;letter-spacing:.02em}
+#boot.cut .s{width:130vw}
+#boot.split{background:#000;transition:background .5s .25s}
+#boot.split .t{transform:translate(-3%,-120%) rotate(-7deg);opacity:0}
+#boot.split .b{transform:translate(3%,120%) rotate(5deg);opacity:0}
+#boot.split .s,#boot.split .sub{opacity:0;transition:opacity .3s}
+#boot.gone{opacity:0;pointer-events:none;transition:opacity .4s}
+footer{margin-top:70px;font-size:12px;color:#4a4a50;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){h1 .cut::after{animation:none}}
+</style>
+<script async data-ad-frequency-hint="600s" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5531735611727052" crossorigin="anonymous"></script>
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=window.adBreak=function(o){adsbygoogle.push(o)},adConfig=window.adConfig=adBreak;adConfig({preloadAdBreaks:"on",sound:"on"});</script>
+</head>
+<body>
+<div id="boot" aria-hidden="true"><div class="w"><span class="ghost">Blocked</span><i class="t">Blocked</i><i class="b">Blocked</i></div><div class="s"></div><div class="sub">This site has been blocked by your network administrator.</div></div>
+<div class="wrap">
+  <header>
+    <div class="ph">iodine phase<sup>4</sup></div>
+    <h1><span>Blocker</span><span class="cut">Eviscerator</span></h1>
+    <div class="be">BE</div>
+    <p class="tag">Your wifi can block websites. It can't block what's already on your device. <b>Stash</b> games while you have internet, <b>play</b> them when you don't, and <b>beam</b> them to your friends with no internet at all. Same wifi or a phone hotspot with zero data is enough.</p>
+    <div class="pills"><span class="pill" id="net">…</span><span class="pill" id="disk">…</span><span class="pill" id="cnt">…</span></div>
+  </header>
+  <nav role="tablist">
+    <button data-t="play" class="on" role="tab">Play</button>
+    <button data-t="stash" role="tab">Stash</button>
+    <button data-t="beam" role="tab">Beam</button>
+  </nav>
+
+  <section id="play" class="on">
+    <div class="row"><input class="in" id="pq" placeholder="Search your stash…" autocomplete="off"></div>
+    <div class="grid" id="pgrid"></div>
+  </section>
+
+  <section id="stash">
+    <div class="panel" id="qp">
+      <h3>Downloads</h3>
+      <p id="qs">Nothing downloading. Pick games below; each one is saved file by file, and a dropped connection just picks up where it stopped.</p>
+      <div class="bar"><u id="qb"></u></div>
+      <div class="row" style="margin:8px 0 0"><button class="btn" id="qpause" hidden>Pause</button><button class="btn" id="qclear" hidden>Clear queue</button></div>
+      <div class="qlist" id="ql"></div>
+    </div>
+    <div class="row">
+      <input class="in" id="sq" placeholder="Search every game…" autocomplete="off">
+      <button class="btn" id="sall">Stash all shown</button>
+    </div>
+    <div class="grid" id="sgrid"><div class="empty">Loading the game list…</div></div>
+  </section>
+
+  <section id="beam">
+    <div class="beam">
+      <div class="panel">
+        <h3>1 · Pair up</h3>
+        <p>Both devices on the same Wi-Fi, or one device's hotspot (it does not need data). One of you presses <b>Start</b>, the other presses <b>Join</b> and scans the code. Then the first one scans the reply.</p>
+        <div class="row" style="margin-top:14px"><button class="btn main" id="bstart">Start</button><button class="btn" id="bjoin">Join</button><button class="btn" id="bstop" hidden>Stop</button></div>
+        <div id="bshow" hidden><p class="big" id="bshowt"></p><div class="qr" id="bqr"></div>
+          <p>No camera? Copy this code and send it any way you can (Bluetooth, AirDrop, a USB stick), then paste the reply below.</p>
+          <div class="row" style="margin-top:8px"><button class="btn" id="bcopy">Copy code</button></div></div>
+        <div id="bscan" hidden><p class="big" id="bscant"></p><video class="cam" id="bcam" playsinline muted></video>
+          <textarea class="in" id="bpaste" placeholder="…or paste the code here"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn" id="bpgo">Use pasted code</button></div></div>
+      </div>
+      <div class="panel">
+        <h3>2 · Swap</h3>
+        <p id="bstate">Not connected.</p>
+        <div class="bar"><u id="bb"></u></div>
+        <p id="bnums"></p>
+      </div>
+    </div>
+  </section>
+  <footer><span>Phase¹ the site · Phase² the router · Phase³ the offline copy · Phase⁴ Blocker Eviscerator</span><span>Metalworks</span></footer>
+</div>
+<div id="game"><button class="x" id="gx">Esc · close</button></div>
+<div id="toast"></div>
+
+<script src="mirrors.js"></script>
+<script src="qr.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var M = window.HFMirrors, STASH = 'iodine-stash';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 3200); }
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('This device is out of space for the list.'); } }
+  function key(url) { var f = M.parseGh(url); return f ? 'https://stash.iodine/' + f.u + '/' + f.r + '/' + f.p : url; }
+  function fmtB(n) { return n > 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(0) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+  var LOCAL = location.protocol === 'file:';
+  if (!LOCAL && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* Stash storage: the Cache API (shared with the offline helper), or IndexedDB when this copy is
+     opened straight from a file, where browsers do not allow the Cache API. Same three calls. */
+  var idb = null;
+  function idbStash() {
+    if (!idb) idb = new Promise(function (res, rej) {
+      var r = indexedDB.open('p4-stash', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('f'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+    return idb.then(function (db) {
+      function tx(mode, fn) { return new Promise(function (res, rej) { var t = db.transaction('f', mode), st = t.objectStore('f'), out = fn(st); t.oncomplete = function () { res(out && out.result); }; t.onerror = function () { rej(t.error); }; }); }
+      return {
+        match: function (k) { k = typeof k === 'string' ? k : k.url; return tx('readonly', function (st) { return st.get(k); }).then(function (v) { return v ? new Response(v.b, { headers: { 'Content-Type': v.ct } }) : undefined; }); },
+        put: function (k, res) { k = typeof k === 'string' ? k : k.url; var ct = res.headers.get('content-type') || 'application/octet-stream'; return res.blob().then(function (b) { return tx('readwrite', function (st) { st.put({ b: b, ct: ct }, k); }); }); },
+        keys: function () { return tx('readonly', function (st) { return st.getAllKeys(); }).then(function (ks) { return (ks || []).map(function (k) { return { url: k }; }); }); },
+      };
+    });
+  }
+  function openStash() { return (!LOCAL && window.caches) ? caches.open(STASH).catch(idbStash) : idbStash(); }
+
+  /* opening, once per visit: the block page gets cut open (any key or click skips it) */
+  (function boot() {
+    var b = $('boot');
+    if (sessionStorage.getItem('p4-booted') || matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; }
+    var ts = [];
+    function done() { if (!b.parentNode) return; ts.forEach(clearTimeout); sessionStorage.setItem('p4-booted', '1'); b.classList.add('gone'); setTimeout(function () { b.remove(); }, 450); removeEventListener('keydown', done, true); }
+    ts.push(setTimeout(function () { b.classList.add('cut'); }, 1100));
+    ts.push(setTimeout(function () { b.classList.add('split'); }, 1450));
+    ts.push(setTimeout(done, 2500));
+    addEventListener('keydown', done, true); b.onclick = done;
+  })();
+
+  /* ---------- status ---------- */
+  function net() { var on = navigator.onLine; $('net').innerHTML = on ? 'internet <b>on</b>' : 'internet <b>off</b> · playing from your stash'; $('net').className = 'pill ' + (on ? 'on' : 'off'); }
+  function disk() { if (!navigator.storage || !navigator.storage.estimate) { $('disk').textContent = ''; return; }
+    navigator.storage.estimate().then(function (e) { $('disk').innerHTML = '<b>' + fmtB(e.usage || 0) + '</b> used of ' + fmtB(e.quota || 0); }); var ix = index || {}, n = Object.keys(ix).filter(function (k) { return ix[k].files; }).length; $('cnt').innerHTML = '<b>' + n + '</b> game' + (n === 1 ? '' : 's') + ' stashed'; }
+  addEventListener('online', function () { net(); pump(); }); addEventListener('offline', net); net(); disk();
+
+  /* ---------- tabs ---------- */
+  var tabs = [].slice.call(document.querySelectorAll('nav button'));
+  function tab(t) { tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); document.querySelectorAll('section').forEach(function (s) { s.classList.toggle('on', s.id === t); }); if (t === 'stash') loadCatalog(); if (t === 'play') paintPlay(); }
+  tabs.forEach(function (b) { b.onclick = function () { tab(b.dataset.t); }; });
+  addEventListener('keydown', function (e) {
+    if ($('game').classList.contains('on')) { if (e.key === 'Escape') closeGame(); return; }
+    if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    var i = tabs.findIndex(function (b) { return b.classList.contains('on'); });
+    if (e.key === 'ArrowRight') tab(tabs[Math.min(tabs.length - 1, i + 1)].dataset.t);
+    if (e.key === 'ArrowLeft') tab(tabs[Math.max(0, i - 1)].dataset.t);
+  });
+
+  /* ---------- catalog: gn-math and the single-file collection ---------- */
+  var CDN = 'https://cdn.jsdelivr.net/gh/';
+  var catalog = null, catalogJob = null;
+  function nice(n) { return n.replace(/^cl(?=[a-z0-9])/i, '').replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function loadCatalog() {
+    if (catalogJob) return catalogJob;
+    catalogJob = Promise.all([
+      fetch(CDN + 'freebuisness/assets@main/zones.json').then(function (r) { return r.json(); }).then(function (z) {
+        return z.filter(function (x) { return typeof x.url === 'string' && x.url.indexOf('{HTML_URL}/') === 0 && Number(x.id) >= 0; }).map(function (x) {
+          return { id: 'gn' + x.id, name: String(x.name || '').slice(0, 80), src: 'gn-math', url: CDN + 'freebuisness/html@main/' + x.url.slice(11), thumb: String(x.cover || '').replace('{COVER_URL}', CDN + 'freebuisness/covers@main') };
+        });
+      }).catch(function () { return []; }),
+      fetch(CDN + 'bubbls/ugs-singlefile@main/games.js').then(function (r) { return r.text(); }).then(function (t) {
+        var a = t.slice(t.indexOf('['), t.indexOf(']') + 1).match(/"([^"]+)"/g) || [];
+        return a.map(function (q) { var n = q.slice(1, -1); return { id: 'ugs-' + n, name: nice(n), src: 'Single-file', url: CDN + 'bubbls/ugs-singlefile@main/UGS-Files/' + n + '.html', thumb: '' }; });
+      }).catch(function () { return []; })
+    ]).then(function (r) {
+      var seen = {}; catalog = [].concat(r[0], r[1]).filter(function (g) { var k = g.name.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+      paintStash(); return catalog;
+    });
+    return catalogJob;
+  }
+
+  /* ---------- stash index ---------- */
+  var index = lsGet('p4-index', {});   // id -> {id,name,src,url,thumb,files,failed,bytes,at}
+  var queue = lsGet('p4-queue', []);   // games waiting, in order
+  function saveIndex() { lsSet('p4-index', index); }
+  function saveQueue() { lsSet('p4-queue', queue); }
+  function status(g) { var s = index[g.id]; if (s && s.files) return s.failed ? ['part', 'Partly saved'] : ['ok', 'Saved']; if (queue.some(function (q) { return q.id === g.id; })) return ['q', 'Queued']; return null; }
+
+  function card(g, onClick) {
+    var b = document.createElement('button'); b.className = 'card';
+    var st = status(g), sub = index[g.id] && index[g.id].files ? fmtB(index[g.id].bytes || 0) + ' · ' + g.src : g.src;
+    b.innerHTML = '<div class="th"' + (g.thumb ? ' style="background-image:url(\'' + esc(g.thumb) + '\')"' : '') + '>' + (g.thumb ? '' : esc((g.name || '?').charAt(0))) + '</div><b>' + esc(g.name) + '</b><span>' + esc(sub) + '</span>' + (st ? '<i class="st ' + st[0] + '">' + st[1] + '</i>' : '');
+    b.onclick = function () { onClick(g); };
+    return b;
+  }
+  function filter(list, q) { q = (q || '').trim().toLowerCase(); return q ? list.filter(function (g) { return g.name.toLowerCase().indexOf(q) >= 0; }) : list; }
+
+  function paintPlay() {
+    var mine = Object.keys(index).map(function (k) { return index[k]; }).filter(function (g) { return g.files; }).sort(function (a, b) { return (b.played || b.at || 0) - (a.played || a.at || 0); });
+    var list = filter(mine, $('pq').value), gr = $('pgrid'); gr.innerHTML = '';
+    if (!mine.length) { gr.innerHTML = '<div class="empty">' + (LOCAL ? 'This is the downloaded copy of Phase⁴. Single-file games play fully offline from here; for games with many files, open Phase⁴ from the site once so it can keep them. ' : '') + 'Your stash is empty. Go to <b>Stash</b> and pick some games while you have a good connection, or <b>Beam</b> them from a friend.</div>'; return; }
+    if (!list.length) { gr.innerHTML = '<div class="empty">Nothing in your stash matches that.</div>'; return; }
+    list.slice(0, 400).forEach(function (g) { gr.appendChild(card(g, play)); });
+  }
+  $('pq').oninput = paintPlay;
+
+  var shown = [];
+  function paintStash() {
+    if (!catalog) return;
+    var gr = $('sgrid'); gr.innerHTML = '';
+    shown = filter(catalog, $('sq').value);
+    if (!catalog.length) { gr.innerHTML = '<div class="empty">The game list could not load on this network. Phase⁴ tries several mirrors; try again on another network, or Beam games from a friend.</div>'; return; }
+    if (!shown.length) { gr.innerHTML = '<div class="empty">No games match that.</div>'; return; }
+    shown.slice(0, 240).forEach(function (g) { gr.appendChild(card(g, function (x) { enqueue([x]); })); });
+    $('sall').textContent = 'Stash all shown · ' + shown.length;
+  }
+  var sqT = 0; $('sq').oninput = function () { clearTimeout(sqT); sqT = setTimeout(paintStash, 150); };
+  $('sall').onclick = function () { if (shown.length > 300 && !confirm('Stash all ' + shown.length + ' games? This can be several gigabytes.')) return; enqueue(shown); };
+
+  function enqueue(list) {
+    var added = 0;
+    list.forEach(function (g) { if ((index[g.id] && index[g.id].files && !index[g.id].failed) || queue.some(function (q) { return q.id === g.id; })) return; queue.push({ id: g.id, name: g.name, src: g.src, url: g.url, thumb: g.thumb }); added++; });
+    saveQueue(); paintStash(); paintQueue();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    toast(added ? added + ' game' + (added > 1 ? 's' : '') + ' queued.' : 'Already saved or queued.');
+    pump();
+  }
+
+  /* ---------- downloader: one game at a time, file by file, retries with back-off ---------- */
+  var running = false, paused = false, cur = null, curDone = 0, curTotal = 0;
+  var ASSET = /["'(]([\w\-.\/%]+\.(?:png|jpe?g|gif|webp|svg|ico|mp3|ogg|wav|m4a|aac|json|js|mjs|css|wasm|data|unityweb|bin|ttf|otf|woff2?|swf|nes|gba|gbc|gb|smc|sfc|z64|n64|nds|txt|xml|atlas|fnt|mp4|webm|pck|zip))["')]/gi;
+  function refs(text, base, isHtml) {
+    var out = [], m, re;
+    if (isHtml) { re = /(?:src|href|data-src|poster)\s*=\s*["']([^"'#]+)["']/gi; while ((m = re.exec(text))) out.push(m[1]); }
+    re = /url\(\s*["']?([^"')]+)["']?\s*\)/gi; while ((m = re.exec(text))) out.push(m[1]);
+    ASSET.lastIndex = 0; while ((m = ASSET.exec(text))) out.push(m[1]);
+    var res = [];
+    out.forEach(function (u) {
+      u = u.trim(); if (!u || /^(data:|blob:|javascript:|mailto:|about:|#)/i.test(u)) return;
+      try { var abs = new URL(u, base).href.split('#')[0]; if (/^https:/.test(abs) && res.indexOf(abs) < 0) res.push(abs); } catch (e) {}
+    });
+    return res;
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* a missing file (404) is not retried; a dropped connection is, with back-off */
+  function grab(url, tries) {
+    return fetch(url, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok && r.type !== 'opaque') { var e = new Error(r.status); e.http = true; throw e; }
+      return r;
+    }).catch(function (e) {
+      if (e.http || tries <= 0 || paused) throw e;
+      return wait(navigator.onLine ? [1500, 4000, 10000, 25000][Math.min(3, 4 - tries)] : 15000).then(function () { return grab(url, tries - 1); });
+    });
+  }
+  function stashOne(g) {
+    var files = 0, failed = 0, bytes = 0, seen = {}, todo = [[g.url, 0]], busy = 0, mainOk = false;
+    var gate = g.src === 'Single-file' ? 0 : 2;     // single-file games need no crawl
+    return openStash().then(function (cache) {
+      /* a file that stalls mid-download gives up after 90 s (single-file games after 4 min) */
+      function one(url, depth) {
+        var limit = new Promise(function (_, rej) { setTimeout(function () { var e = new Error('stalled'); rej(e); }, depth ? 90000 : 240000); });
+        return Promise.race([fetchOne(url, depth), limit]).then(null, function (e) { if (paused) throw e; if (!depth) throw new Error('main file'); if (!e.http) failed++; });
+      }
+      function fetchOne(url, depth) {
+        return grab(url, depth ? 2 : 4).then(function (r) {
+          var ct = r.headers.get('content-type') || '';
+          var html = depth === 0 || /html/.test(ct), crawl = depth < gate && (html || /css|javascript/.test(ct) || /\.(css|js|mjs)(\?|$)/.test(url));
+          return r.blob().then(function (b) {
+            bytes += b.size;
+            var put = cache.put(key(url), new Response(b, { headers: { 'Content-Type': ct || 'application/octet-stream' } }));
+            if (!crawl) return put;
+            return Promise.all([put, b.text().then(function (txt) { refs(txt, url, html).forEach(function (u) { if (!seen[u]) { seen[u] = 1; todo.push([u, depth + 1]); } }); })]);
+          });
+        }).then(function () { files++; if (!depth) mainOk = true; });   // a guessed path that 404s is rejected and simply skipped
+      }
+      seen[g.url] = 1;
+      return new Promise(function (res, rej) {
+        function go() {
+          if (paused) return rej(new Error('paused'));
+          if (!todo.length && !busy) return res();
+          while (todo.length && busy < (mainOk ? 6 : 1) && files + failed + busy < 400) {
+            var t = todo.shift(); busy++;
+            one(t[0], t[1]).then(function () { busy--; curDone++; curTotal = files + failed + busy + todo.length; paintQueue(); go(); }, function (e) { busy--; rej(e); });
+          }
+          if (!busy && (!todo.length || files + failed >= 400)) res();
+        }
+        go();
+      });
+    }).then(function () {
+      index[g.id] = { id: g.id, name: g.name, src: g.src, url: g.url, thumb: g.thumb, files: files, failed: failed, bytes: bytes, at: Date.now() };
+      saveIndex();
+      if (g.thumb) openStash().then(function (c) { return fetch(g.thumb).then(function (r) { if (r.ok) c.put(key(g.thumb), r); }); }).catch(function () {});
+    });
+  }
+  function pump() {
+    if (running || paused || !queue.length) { paintQueue(); return; }
+    running = true; cur = queue[0]; curDone = 0; curTotal = 1; paintQueue();
+    stashOne(cur).then(function () {
+      queue.shift(); saveQueue(); running = false; disk(); paintStash(); pump();
+    }, function (e) {
+      running = false;
+      if (paused) { paintQueue(); return; }
+      if (!navigator.onLine) { $('qs').textContent = 'Offline. Downloads continue by themselves when the network comes back.'; return; }
+      var q = queue.shift(); q.tries = (q.tries || 0) + 1; if (q.tries < 4) queue.push(q); else toast(q.name + ' could not be downloaded on this network.');
+      saveQueue(); setTimeout(pump, 3000);
+    });
+  }
+  function paintQueue() {
+    $('qpause').hidden = $('qclear').hidden = !queue.length;
+    $('qpause').textContent = paused ? 'Resume' : 'Pause';
+    if (!queue.length) { $('qs').textContent = 'Nothing downloading. ' + Object.keys(index).length + ' games in your stash.'; $('qb').style.width = '0'; $('ql').textContent = ''; return; }
+    var name = cur && running ? cur.name : queue[0].name;
+    $('qs').textContent = (paused ? 'Paused · ' : (navigator.onLine ? 'Saving ' : 'Waiting for the network · ')) + name + (running ? ' · file ' + curDone + ' of ' + Math.max(curDone, curTotal) : '') + ' · ' + queue.length + ' in the queue';
+    $('qb').style.width = (running ? Math.min(100, curDone / Math.max(1, curTotal) * 100) : 0) + '%';
+    $('ql').innerHTML = queue.slice(1, 60).map(function (q) { return esc(q.name); }).join(' · ');
+  }
+  $('qpause').onclick = function () { paused = !paused; if (!paused) pump(); paintQueue(); };
+  $('qclear').onclick = function () { paused = true; queue = []; saveQueue(); setTimeout(function () { paused = false; paintQueue(); paintStash(); }, 300); };
+
+  /* ---------- play from the stash ---------- */
+  function play(g) {
+    openStash().then(function (c) { return c.match(key(g.url)); }).then(function (r) { return r ? r.text() : fetch(g.url).then(function (x) { return x.text(); }); }).then(function (html) {
+      var dir = g.url.replace(/[^/]*$/, ''), tag = '<base href="' + esc(dir) + '">';
+      if (!/<base\s[^>]*href/i.test(html)) html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + tag; }) : tag + html;
+      var f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad'; f.srcdoc = html;
+      var box = $('game'); box.querySelectorAll('iframe').forEach(function (x) { x.remove(); }); box.appendChild(f); box.classList.add('on');
+      index[g.id].played = Date.now(); saveIndex();
+      setTimeout(function () { f.focus(); }, 100);
+    }).catch(function () { toast('That game is not saved on this device.'); });
+  }
+  function closeGame() { var b = $('game'); b.classList.remove('on'); b.querySelectorAll('iframe').forEach(function (x) { x.remove(); }); paintPlay(); }
+  $('gx').onclick = closeGame;
+
+  /* ---------- Beam: WebRTC over the local network, paired with QR codes ---------- */
+  var pc = null, dc = null, cam = null, scanT = 0, myCode = '';
+  function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function pipe(data, T) { return new Response(new Blob([data]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
+  function pack(desc) {
+    var sdp = desc.sdp.split('\r\n').filter(function (l) { return l && !/^a=(extmap|rtcp-fb|ssrc|msid|rtpmap|fmtp)/.test(l); }).join('\r\n') + '\r\n';
+    var txt = (desc.type === 'offer' ? 'O' : 'A') + sdp;
+    if (!window.CompressionStream) return Promise.resolve('P4R' + b64(new TextEncoder().encode(txt)));
+    return pipe(new TextEncoder().encode(txt), CompressionStream).then(function (u) { return 'P4' + b64(u); });
+  }
+  function unpack(code) {
+    code = String(code || '').trim();
+    if (code.indexOf('P4R') === 0) return Promise.resolve(new TextDecoder().decode(unb64(code.slice(3))));
+    if (code.indexOf('P4') !== 0) return Promise.reject(new Error('That is not a Phase⁴ code.'));
+    return pipe(unb64(code.slice(2)), DecompressionStream).then(function (u) { return new TextDecoder().decode(u); });
+  }
+  function gathered(p) {
+    return new Promise(function (res) {
+      if (p.iceGatheringState === 'complete') return res();
+      var t = setTimeout(res, 4000);
+      p.addEventListener('icegatheringstatechange', function () { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+  function newPc() {
+    stopBeam(true);
+    pc = new RTCPeerConnection({ iceServers: navigator.onLine ? [{ urls: 'stun:stun.l.google.com:19302' }] : [] });
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === 'failed') bstate('Could not connect. Make sure both devices are on the same Wi-Fi or hotspot, then try again.');
+      if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') bstate('Disconnected.');
+    };
+    $('bstop').hidden = false;
+    return pc;
+  }
+  function bstate(t) { $('bstate').textContent = t; }
+  function showCode(code, title) {
+    myCode = code; $('bshow').hidden = false; $('bshowt').textContent = title;
+    var q = qrcode(0, 'L'); q.addData(code); q.make();
+    $('bqr').innerHTML = q.createImgTag(4, 8);
+  }
+  function scan(title, onCode) {
+    $('bscan').hidden = false; $('bscant').textContent = title; $('bpaste').value = '';
+    $('bpgo').onclick = function () { var v = $('bpaste').value.trim(); if (v) { stopCam(); onCode(v); } };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('bcam').hidden = true; return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
+      cam = s; var v = $('bcam'); v.hidden = false; v.srcObject = s; v.play();
+      var det = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+      var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+      var loadJsQR = det ? Promise.resolve() : new Promise(function (r) { if (window.jsQR) return r(); var sc = document.createElement('script'); sc.src = 'jsqr.js'; sc.onload = r; document.head.appendChild(sc); });
+      loadJsQR.then(function () {
+        (function look() {
+          if (!cam) return;
+          if (v.videoWidth) {
+            var hit = det ? det.detect(v).then(function (r) { return r[0] && r[0].rawValue; }) : Promise.resolve((function () {
+              cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0);
+              var r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' }); return r && r.data;
+            })());
+            hit.then(function (code) { if (code && /^P4/.test(code)) { stopCam(); onCode(code); } else scanT = setTimeout(look, 250); }, function () { scanT = setTimeout(look, 400); });
+          } else scanT = setTimeout(look, 250);
+        })();
+      });
+    }, function () { $('bcam').hidden = true; });
+  }
+  function stopCam() { clearTimeout(scanT); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; $('bscan').hidden = true; }
+  function stopBeam(quiet) {
+    stopCam(); $('bshow').hidden = true;
+    try { dc && dc.close(); } catch (e) {} try { pc && pc.close(); } catch (e) {}
+    pc = dc = null; $('bstop').hidden = true; if (!quiet) bstate('Not connected.');
+  }
+  $('bstop').onclick = function () { stopBeam(); };
+  $('bcopy').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(myCode) : Promise.reject()).then(function () { toast('Code copied.'); }, function () { prompt('Copy this code:', myCode); }); };
+
+  $('bstart').onclick = function () {
+    var p = newPc(); wire(p.createDataChannel('p4', { ordered: true }));
+    bstate('Making a code…');
+    p.createOffer().then(function (o) { return p.setLocalDescription(o); }).then(function () { return gathered(p); }).then(function () { return pack(p.localDescription); }).then(function (code) {
+      showCode(code, 'Show this to your friend. They press Join and scan it.');
+      bstate('Waiting for your friend’s reply code…');
+      scan('Then scan the code that appears on their screen.', function onReply(reply) {
+        unpack(reply).then(function (t) {
+          if (t.charAt(0) !== 'A') throw new Error('Scan their reply code, not your own.');
+          return p.setRemoteDescription({ type: 'answer', sdp: t.slice(1) });
+        }).then(function () { $('bshow').hidden = true; bstate('Connecting…'); }, function (e) { toast(e.message); scan('Scan their reply code.', onReply); });
+      });
+    }).catch(function (e) { bstate('Could not start: ' + e.message); });
+  };
+  $('bjoin').onclick = function () {
+    var p = newPc(); p.ondatachannel = function (e) { wire(e.channel); };
+    bstate('Scan your friend’s code.');
+    scan('Scan the code on your friend’s screen.', function onCode(code) {
+      unpack(code).then(function (t) {
+        if (t.charAt(0) !== 'O') throw new Error('That is a reply code. Scan the first code from the device that pressed Start.');
+        return p.setRemoteDescription({ type: 'offer', sdp: t.slice(1) });
+      }).then(function () { return p.createAnswer(); }).then(function (a) { return p.setLocalDescription(a); }).then(function () { return gathered(p); })
+        .then(function () { return pack(p.localDescription); }).then(function (c) { showCode(c, 'Now let your friend scan this.'); bstate('Waiting for your friend to scan…'); })
+        .catch(function (e) { toast(e.message); scan('Scan your friend’s code.', onCode); });
+    });
+  };
+
+  /* Swap protocol: each side sends {t:'hi', have:[keys], games:[index]}; then each sends every
+     stash file the other lacks as {t:'f', k, ct, n} + n binary chunks; {t:'done'} when finished. */
+  var CHUNK = 64 * 1024;
+  function wire(ch) {
+    dc = ch; ch.binaryType = 'arraybuffer';
+    var theirs = new Set(), inbox = null, parts = [], got = 0, sent = 0, toSend = 0, toGet = 0, theyDone = false, meDone = false, skipped = 0, bytes = 0;
+    function nums() {
+      $('bnums').textContent = 'Sent ' + sent + ' of ' + toSend + ' files · got ' + got + (toGet ? ' of ' + toGet : '') + ' · ' + fmtB(bytes) + (skipped ? ' · ' + skipped + ' could not be shared (the site that made them does not allow copying)' : '');
+      var all = toSend + toGet; $('bb').style.width = (all ? (sent + got) / all * 100 : 0) + '%';
+    }
+    function finish() { if (meDone && theyDone) { bstate('Done. Swapped ' + sent + ' files out and ' + got + ' in. Your new games are in Play.'); paintPlay(); disk(); } }
+    ch.onopen = function () {
+      $('bshow').hidden = true; stopCam(); bstate('Connected. Comparing stashes…');
+      openStash().then(function (c) { return c.keys(); }).then(function (ks) {
+        var have = ks.map(function (r) { return r.url; }), games = Object.keys(index).map(function (k) { return index[k]; }).filter(function (g) { return g.files; });
+        for (var i = 0; i < have.length; i += 300) ch.send(JSON.stringify({ t: 'have', k: have.slice(i, i + 300) }));
+        for (var j = 0; j < games.length; j += 150) ch.send(JSON.stringify({ t: 'games', g: games.slice(j, j + 150) }));
+        ch.send(JSON.stringify({ t: 'hi' }));
+      });
+    };
+    ch.onclose = function () { if (!(meDone && theyDone)) bstate('The connection closed.'); };
+    ch.onmessage = function (e) {
+      if (typeof e.data !== 'string') {
+        if (!inbox) return; parts.push(e.data); bytes += e.data.byteLength;
+        if (parts.length === inbox.n) {
+          var f = inbox; inbox = null; var b = new Blob(parts, { type: f.ct }); parts = [];
+          openStash().then(function (c) { return c.put(f.k, new Response(b, { headers: { 'Content-Type': f.ct } })); }).then(function () { got++; nums(); });
+        }
+        return;
+      }
+      var m = JSON.parse(e.data);
+      if (m.t === 'have') m.k.forEach(function (k) { theirs.add(k); });
+      else if (m.t === 'games') m.g.forEach(function (g) { if (!index[g.id] || !index[g.id].files) index[g.id] = Object.assign({}, g, { at: Date.now(), beamed: true }); });
+      else if (m.t === 'hi') { saveIndex(); bstate('Connected. Swapping games…'); sendAll(theirs); }
+      else if (m.t === 'skip') { toGet = Math.max(0, toGet - 1); nums(); } else if (m.t === 'count') { toGet = m.n; nums(); }
+      else if (m.t === 'f') { inbox = m; parts = []; if (!m.n) { var f0 = m; inbox = null; openStash().then(function (c) { return c.put(f0.k, new Response(new Blob([]), { headers: { 'Content-Type': f0.ct } })); }).then(function () { got++; nums(); }); } }
+      else if (m.t === 'done') { theyDone = true; finish(); }
+    };
+    function drain() { return new Promise(function (r) { if (ch.bufferedAmount < 4 * CHUNK * 4) return r(); ch.bufferedAmountLowThreshold = CHUNK * 4; ch.onbufferedamountlow = function () { ch.onbufferedamountlow = null; r(); }; }); }
+    function sendAll(have) {
+      openStash().then(function (c) {
+        return c.keys().then(function (ks) {
+          var list = ks.filter(function (r) { return !have.has(r.url); });
+          toSend = list.length; ch.send(JSON.stringify({ t: 'count', n: list.length })); nums();
+          var i = 0;
+          function nextFile() {
+            if (i >= list.length) { meDone = true; ch.send(JSON.stringify({ t: 'done' })); nums(); finish(); return; }
+            var req = list[i++];
+            return c.match(req).then(function (res) {
+              if (!res || res.type === 'opaque') { skipped++; toSend--; ch.send(JSON.stringify({ t: 'skip' })); nums(); return nextFile(); }
+              return res.arrayBuffer().then(function (buf) {
+                var n = Math.ceil(buf.byteLength / CHUNK);
+                ch.send(JSON.stringify({ t: 'f', k: req.url, ct: res.headers.get('content-type') || 'application/octet-stream', n: n }));
+                var j = 0;
+                function more() {
+                  if (j >= n) { sent++; bytes += buf.byteLength; nums(); return nextFile(); }
+                  return drain().then(function () { ch.send(buf.slice(j * CHUNK, (j + 1) * CHUNK)); j++; return more(); });
+                }
+                return more();
+              });
+            });
+          }
+          return nextFile();
+        });
+      }).catch(function (e) { bstate('Swap stopped: ' + e.message); });
+    }
+  }
+
+  paintPlay(); paintQueue(); disk(); if (queue.length) pump();
+})();
+</script>
+</body>
+</html>
