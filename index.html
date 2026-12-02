@@ -409,10 +409,29 @@ window.Vfs=(function(){
   var man=null, swReady=null;
   function manifest(){ if(man)return man; var el=document.getElementById('vfs-manifest'); man=JSON.parse(el.textContent); return man; }
   function base(){ return new URL('.', location.href); }
+  var swStale=false;
   function ensureSW(){
     if(swReady)return swReady;
     if(!('serviceWorker' in navigator)){ swReady=Promise.reject(new Error('This browser can’t run the offline helper.')); return swReady; }
-    swReady=navigator.serviceWorker.register(new URL('sw.js',base()).href,{scope:base().pathname})
+    var swURL=new URL('sw.js',base()).href,swOpt={scope:base().pathname};
+    var settle=function(w,ms){return new Promise(function(res){
+      if(!w)return res(true);
+      var t=setTimeout(function(){res(false)},ms),chk=function(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);res(true)}};
+      w.addEventListener('statechange',chk);chk();
+    })};
+    swReady=navigator.serviceWorker.register(swURL,swOpt)
+      /* after a redeploy the old worker is still in charge, and it only serves the old build's
+         files, so a fixed version would still open broken. Check for the new worker now and let
+         it take over before opening anything. The old worker only hands over once it has no
+         requests in flight, which on a filtered network that leaves requests hanging may not
+         happen for a long time; then swStale is set and open() puts this build's files where
+         the old worker looks for them. */
+      .then(function(reg){return Promise.race([reg.update(),new Promise(function(r){setTimeout(r,5000)})]).catch(function(){}).then(function(){return reg})})
+      .then(function(reg){
+        var w=reg.installing||reg.waiting; if(!w)return;
+        var u=document.getElementById('uText');if(u)u.textContent='Updating Iodine…';
+        return settle(w,reg.active?10000:30000).then(function(ok){ swStale=!ok&&!!reg.active; });
+      })
       .then(function(){return navigator.serviceWorker.ready})
       .then(function(){
         /* make sure the worker actually controls this page before we rely on it to serve
@@ -463,13 +482,26 @@ window.Vfs=(function(){
     var key=b64(m.x), cacheName='iodine-vfs-'+m.b+'-'+verKey;
     var root=new URL('__vfs/'+verKey+'/',base()).href;
     var target=root+v.e;
-    return ensureSW().then(function(){ return caches.open(cacheName); }).then(function(cache){
+    var stale=false;
+    return ensureSW().then(function(){
+      if(!swStale)return;
+      /* an older helper is still in charge and only reads its own build's store: unpack this
+         build into that store instead, so it serves this build's files */
+      return caches.keys().then(function(names){
+        var old=names.filter(function(n){return n.indexOf('iodine-vfs-')===0&&n.indexOf('iodine-vfs-'+m.b+'-')!==0})[0];
+        if(old){stale=true;cacheName='iodine-vfs-'+old.slice(11).split('-')[0]+'-'+verKey;}
+      });
+    }).then(function(){
+      if(!stale)return caches.open(cacheName);
+      return caches.open(cacheName).then(function(c){return c.match(root+'__done__')}).then(function(d){return d?d.text():''})
+        .then(function(t){return t===m.b?null:caches.delete(cacheName)}).then(function(){return caches.open(cacheName)});
+    }).then(function(cache){
       return cache.match(root+'__done__').then(function(done){
         if(done)return target;                         /* already unpacked on this device */
         return loadParts(function(p){ if(onProg)onProg(p*0.45); }).then(function(){
           var rels=Object.keys(v.f), total=rels.length, n=0;
           return (function step(i){
-            if(i>=rels.length)return cache.put(new Request(root+'__done__'),new Response('1')).then(function(){return target});
+            if(i>=rels.length)return cache.put(new Request(root+'__done__'),new Response(m.b)).then(function(){return target});
             var rel=rels[i], meta=v.f[rel], idx=meta[0], mime=meta[1];
             return blobBytes(idx,key).then(function(bytes){
               var h=new Headers(); h.set('Content-Type',mime); h.set('Content-Length',String(bytes.length)); h.set('Cache-Control','no-cache');

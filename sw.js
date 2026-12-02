@@ -182,7 +182,7 @@ function serve(req, url, scope) {
     if (!res) {
       if (req.mode === 'navigate') {
         var ver = url.pathname.slice((scope + '__vfs/').length).split('/')[0];
-        return Response.redirect(scope + '?open=' + encodeURIComponent(ver), 302);
+        return Response.redirect(scope + '?open=' + encodeURIComponent(ver) + '&b=' + BUILD, 302);  // &b= skips a stale cached launcher
       }
       return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     }
