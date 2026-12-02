@@ -6,7 +6,7 @@
       (through relay.js in the open version), then fall back to the above. */
 'use strict';
 importScripts('mirrors.js');
-var BUILD = 'e158c61f10be';
+var BUILD = 'b3f8bac0037a';
 var PREFIX = 'iodine-vfs-';
 var CURRENT = PREFIX + BUILD + '-';
 var CFG_CACHE = 'iodine-hf-cfg';
