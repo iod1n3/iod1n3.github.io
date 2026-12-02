@@ -30,6 +30,8 @@ p{margin:0;color:#aaa;font-size:13px}
    tab from being frozen mid-test. */
 (function () {
   var q = new URLSearchParams(location.search), ver = q.get('v') || 'x', all = q.get('k') === 'all', files = [];
+  var stopAt = +q.get('stop') || 0, scanOnly = q.get('scan') === '1', up = window.opener || (window.parent !== window ? window.parent : null);
+  function post(m) { try { up && up.postMessage(m, location.origin); } catch (e) {} }
   try { files = JSON.parse(q.get('f') || '[]'); } catch (e) {}
   var M = window.HFMirrors, $ = function (id) { return document.getElementById(id); };
   var ks = all ? Array.from({ length: M.count }, function (_, i) { return i; }) : [+q.get('k') || 0];
@@ -85,12 +87,15 @@ p{margin:0;color:#aaa;font-size:13px}
         var i = next++;
         ping(M.ghUrl(k, links[i]), 6000).then(function (ms) { if (ms >= 0) end(true); else if (++fails >= Math.min(12, links.length)) end(false); else worker(); });
       }
-      for (var w = 0; w < 4; w++) worker();
+      for (var w = 0; w < (low ? 2 : 4); w++) worker();
     });
   }
   /* every game link through every working combo; bit k of a link's mask means it loads through combo k */
+  /* Chromebooks and other low-core devices get fewer requests at once and rarer saves of the big result map */
+  var low = /CrOS/.test(navigator.userAgent) || (navigator.hardwareConcurrency || 8) <= 4;
   function scan(links) {
     var t = rd('hf-lt')[ver] || {}, good = ks.filter(function (k) { return t[k] >= 0; });
+    if (!good.length) good = (rd('hf-links')[ver] || []).filter(function (k) { return ks.indexOf(k) >= 0; });
     if (!good.length || !links.length) return Promise.resolve();
     var total = links.length * good.length, next = 0, tested = 0, works = 0, t0 = Date.now(), oks = {}, lastSave = Date.now();
     $('h').textContent = 'Testing every game link';
@@ -106,9 +111,10 @@ p{margin:0;color:#aaa;font-size:13px}
       var sec = (Date.now() - t0) / 1000, rate = tested / Math.max(1, sec), left = total - tested;
       $('s2').textContent = tested.toLocaleString() + ' of ' + total.toLocaleString() + ' checked · ' + works.toLocaleString() + ' work' + (rate > 0 && left > 0 ? ' · about ' + Math.max(1, Math.ceil(left / rate / 60)) + ' min left' : '');
       $('u').style.width = (tested / total * 100) + '%';
-      if (Date.now() - lastSave > 5000) save(false);
+      post({ hf: 'linkscan', v: ver, tested: tested, total: total, works: works });
+      if (Date.now() - lastSave > (low ? 30000 : 5000)) save(false);
     }
-    var tick = setInterval(show, 500);
+    var tick = setInterval(show, low ? 1500 : 500);
     function worker() {
       if (next >= total) return Promise.resolve();
       var n = next++, f = links[n % links.length], k = good[Math.floor(n / links.length)], key = f.u + '/' + f.r + '/' + f.p, bit = 1 << k;
@@ -117,14 +123,25 @@ p{margin:0;color:#aaa;font-size:13px}
         return worker();
       });
     }
-    var pool = []; for (var w = 0; w < 32; w++) pool.push(worker());
-    return Promise.all(pool).then(function () { clearInterval(tick); show(); save(true); });
+    var pool = []; for (var w = 0; w < (low ? 6 : 32); w++) pool.push(worker());
+    return Promise.all(pool).then(function () { clearInterval(tick); show(); save(true); post({ hf: 'linkscan', v: ver, done: true, tested: tested, total: total, works: works }); });
   }
+  /* stop=N: the tab closes as soon as N combos work, and the game-link scan runs later inside Iodine
+     (scan=1, in a hidden frame) instead of holding the tab open */
   function run() {
+    if (scanOnly) return lists().then(scan);
     return lists().then(function (links) {
-      var done = 0;
-      return Promise.all(ks.map(function (k) { return check(k, links).then(function () { done++; $('u').style.width = (done / ks.length * 100) + '%'; $('s2').textContent = done + ' of ' + ks.length + ' tested'; }); }))
-        .then(function () { if (all) return scan(links); });
+      var done = 0, good = 0;
+      return new Promise(function (res) {
+        ks.forEach(function (k) {
+          check(k, links).then(function () {
+            done++; if ((rd('hf-lt')[ver] || {})[k] >= 0) good++;
+            $('u').style.width = (done / ks.length * 100) + '%'; $('s2').textContent = done + ' of ' + ks.length + ' tested · ' + good + ' work';
+            if (stopAt && good >= stopAt) return res();
+            if (done === ks.length) res(all && !stopAt ? scan(links) : null);
+          });
+        });
+      });
     });
   }
   function finish() { $('s').textContent = 'Done. This tab closes now.'; setTimeout(function () { window.close(); }, 800); }
